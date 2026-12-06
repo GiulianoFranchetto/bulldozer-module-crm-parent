@@ -10,7 +10,9 @@ import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
+import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 import static com.bulldozer_collective.modules.crm.configurations.CrmLogContext.op;
@@ -18,6 +20,13 @@ import static com.bulldozer_collective.modules.crm.configurations.CrmLogContext.
 @Service
 @RequiredArgsConstructor
 public class CrmLandingPageUpdater {
+
+    /**
+     * How far ahead "now" is scheduled. HubSpot publishes only through its schedule, and refuses a date already past
+     * when it validates the call ("Errors validating ContentScheduleRequest"): {@code Instant.now()} always is. The
+     * smallest lead seen accepted in production was 76 seconds; two minutes keeps a margin over it.
+     */
+    static final Duration PUBLISH_NOW_LEAD = Duration.ofMinutes(2);
 
     private final CrmSessionOpener sessionOpener;
     private final CrmGatewayResolver gatewayResolver;
@@ -43,18 +52,33 @@ public class CrmLandingPageUpdater {
         return gateway.getLandingPage(session, id);
     }
 
-    /** Publishes the page at {@code publishAt} — now when {@code null} — then reads it back. */
+    /**
+     * Schedules the page at {@code publishAt}, or {@link #PUBLISH_NOW_LEAD} from now when {@code null}, then reads it
+     * back: right after a publication "now", the page is still {@code SCHEDULED}.
+     */
     public @NonNull CrmLandingPage publish(@NonNull UUID customerId,
                                            @NonNull UUID projectId,
                                            @NonNull UUID connectionId,
                                            @NonNull String id,
                                            @Nullable Instant publishAt) throws NoTokenException {
+        var at = publishDate(publishAt, Instant.now());
         var session = this.sessionOpener.open(customerId, projectId, connectionId);
         var gateway = this.gatewayResolver.resolve(session);
-        var at = publishAt == null ? Instant.now() : publishAt;
         gateway.publishLandingPage(session, id, at);
         this.logger.info(op("CRM-008", customerId, projectId) + "Scheduled landing page %s for %s on connection %s",
                 id, at, connectionId);
         return gateway.getLandingPage(session, id);
+    }
+
+    /** The date sent to the CRM, to the second: a past {@code publishAt} is refused before the CRM is reached. */
+    static @NonNull Instant publishDate(@Nullable Instant publishAt, @NonNull Instant now) {
+        if (publishAt == null) {
+            return now.plus(PUBLISH_NOW_LEAD).truncatedTo(ChronoUnit.SECONDS);
+        }
+        if (!publishAt.isAfter(now)) {
+            throw new IllegalArgumentException("publishAt: %s is not in the future; leave it out to publish now"
+                    .formatted(publishAt));
+        }
+        return publishAt.truncatedTo(ChronoUnit.SECONDS);
     }
 }

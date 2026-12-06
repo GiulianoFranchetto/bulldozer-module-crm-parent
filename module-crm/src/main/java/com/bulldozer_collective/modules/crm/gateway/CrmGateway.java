@@ -164,7 +164,7 @@ public interface CrmGateway {
 
     void updateLandingPage(@NonNull CrmSession session, @NonNull String id, @NonNull SaveCrmLandingPageBuilder page);
 
-    /** Publishes the page at {@code at}: scheduled when in the future, live otherwise. */
+    /** Schedules the page to go live at {@code at}, a future date. */
     void publishLandingPage(@NonNull CrmSession session, @NonNull String id, @NonNull Instant at);
 
     void deleteLandingPage(@NonNull CrmSession session, @NonNull String id);

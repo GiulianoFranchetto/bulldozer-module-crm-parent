@@ -409,7 +409,7 @@ public class HubSpotCrmGateway implements CrmGateway {
                 .send(HttpMethod.PATCH, append(LANDING_PAGES, id), HubSpotLandingPageMapper.page(page, false), PAGE);
     }
 
-    /** HubSpot publishes through its schedule: a date already past publishes the page at once. */
+    /** HubSpot publishes only through its schedule, and refuses a date already past. */
     @Override
     public void publishLandingPage(@NonNull CrmSession session, @NonNull String id, @NonNull Instant at) {
         this.clientFactory.create(session).send(HttpMethod.POST, append(LANDING_PAGES, "schedule"),
