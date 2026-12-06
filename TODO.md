@@ -28,10 +28,10 @@ creating a property; HubSpot refuses those of calls, emails, meetings, notes and
 Hub / Marketing Hub Pro only) and `forms` in `optional-scopes`: both cover reading and writing, so they are asked even
 without `allowWrite`. The modulith's `application.yaml` and the app's `app-hsmeta.json` carry them (uncommitted). The
 leads' schema scope is not in HubSpot's create-property reference: not asked.
-Added on 2026-12-06, not yet asked: `files` in `optional-scopes`, for `POST /crm/{connectionId}/files` (an image for a
-landing page). HubSpot's files guide does not list the upload's scopes; its import-from-url accepts `files` — confirm
-on the test portal. To add to the modulith's `application.yaml` and the app's `app-hsmeta.json`, then redeploy both
-and reconnect: until then, an upload answers 424.
+Added on 2026-12-06, not yet live: `files.write` in `optional-scopes` (HubSpot's scopes reference: "Upload and manage
+files in the HubSpot file manager"; `files` is legacy), for `POST /crm/{connectionId}/files`. In the modulith's
+`application.yaml` and the app's `app-hsmeta.json`: commit and deploy the modulith, upload a new app build, then
+reconnect. Until then, an upload answers 424.
 1. Commit and deploy the modulith.
 2. Done: build #5 deployed to the test account (2026-10-15). Reconnect the test portal.
 3. On that portal, create a contact `SELECT` property, find it with `GET …/properties?type=CRM_OBJECT_TYPE_CONTACT&name=…`,
