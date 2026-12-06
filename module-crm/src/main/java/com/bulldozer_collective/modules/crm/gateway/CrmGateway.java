@@ -17,9 +17,11 @@ import com.bulldozer_collective.modules.crm.contacts.services.SaveCrmContactBuil
 import com.bulldozer_collective.modules.crm.containers.services.CreateCrmPropertyBuilder;
 import com.bulldozer_collective.modules.crm.deals.services.SaveCrmDealBuilder;
 import com.bulldozer_collective.modules.crm.leads.services.CreateCrmLeadBuilder;
+import com.bulldozer_collective.modules.crm.api.CrmFile;
 import com.bulldozer_collective.modules.crm.api.CrmForm;
 import com.bulldozer_collective.modules.crm.api.CrmLandingPage;
 import com.bulldozer_collective.modules.crm.forms.services.SaveCrmFormBuilder;
+import com.bulldozer_collective.modules.crm.files.services.UploadCrmFileBuilder;
 import com.bulldozer_collective.modules.crm.landingpages.services.SaveCrmLandingPageBuilder;
 import com.bulldozer_collective.shared.IntegrationPlatform;
 import org.jspecify.annotations.NonNull;
@@ -181,6 +183,11 @@ public interface CrmGateway {
     void updateForm(@NonNull CrmSession session, @NonNull String id, @NonNull SaveCrmFormBuilder form);
 
     void deleteForm(@NonNull CrmSession session, @NonNull String id);
+
+    // ── files ────────────────────────────────────────────────────────────────
+
+    /** Puts a file in the CRM's file manager, public and indexable, and returns it with its public URL. */
+    @NonNull CrmFile uploadFile(@NonNull CrmSession session, @NonNull UploadCrmFileBuilder file);
 
     // ── bulk, for imports ────────────────────────────────────────────────────
 

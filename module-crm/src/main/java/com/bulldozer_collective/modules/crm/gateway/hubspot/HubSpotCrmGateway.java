@@ -1,5 +1,13 @@
 package com.bulldozer_collective.modules.crm.gateway.hubspot;
 
+import com.bulldozer_collective.modules.crm.api.CrmFile;
+import com.bulldozer_collective.modules.crm.files.services.UploadCrmFileBuilder;
+import com.bulldozer_collective.modules.crm.gateway.hubspot.dto.HubSpotFile;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.util.LinkedMultiValueMap;
 import com.bulldozer_collective.modules.crm.activities.services.CreateCrmActivityBuilder;
 import com.bulldozer_collective.modules.crm.api.CrmActivity;
 import com.bulldozer_collective.modules.crm.api.CrmActivityType;
@@ -87,6 +95,12 @@ public class HubSpotCrmGateway implements CrmGateway {
     private static final TypeReference<HubSpotResults<HubSpotForm>> FORMS = new TypeReference<>() {};
     private static final TypeReference<HubSpotForm> FORM = new TypeReference<>() {};
     private static final TypeReference<Map<String, Object>> ANY = new TypeReference<>() {};
+    private static final TypeReference<HubSpotFile> FILE = new TypeReference<>() {};
+    /** The files API is dated like the CRM's. */
+    private static final List<String> FILES = List.of("files", API_VERSION, "files");
+    /** Public and indexed: the files the bridge uploads are images for public landing pages. */
+    private static final String FILE_OPTIONS = "{\"access\": \"PUBLIC_INDEXABLE\"}";
+
     /** The pages API is dated like the CRM's. */
     private static final List<String> LANDING_PAGES = List.of("cms", "pages", API_VERSION, "landing-pages");
     /** The forms API has no stable dated version yet: its newest is a beta. */
@@ -366,6 +380,32 @@ public class HubSpotCrmGateway implements CrmGateway {
         this.clientFactory.create(session).call(HttpMethod.DELETE, List.of(
                 "crm", "objects", API_VERSION, HubSpotObjectTypes.singular(from.type()), from.id(),
                 "associations", HubSpotObjectTypes.singular(to.type()), to.id()));
+    }
+
+    // ── files ────────────────────────────────────────────────────────────────
+
+    @Override
+    public @NonNull CrmFile uploadFile(@NonNull CrmSession session, @NonNull UploadCrmFileBuilder file) {
+        var partHeaders = new HttpHeaders();
+        partHeaders.setContentType(MediaType.parseMediaType(file.contentType()));
+        // The file's name in HubSpot comes from the part's filename.
+        partHeaders.setContentDispositionFormData("file", file.fileName());
+        var parts = new LinkedMultiValueMap<String, Object>();
+        parts.add("file", new HttpEntity<>(new ByteArrayResource(file.content()) {
+            @Override
+            public String getFilename() {
+                return file.fileName();
+            }
+        }, partHeaders));
+        parts.add("folderPath", file.folderPath());
+        parts.add("options", FILE_OPTIONS);
+        var uploaded = this.clientFactory.create(session).upload(FILES, parts, FILE);
+        if (uploaded == null || uploaded.id() == null || uploaded.url() == null) {
+            throw new CrmUpstreamException("HubSpot answered an upload without an id or a url");
+        }
+        var name = uploaded.name() == null ? file.fileName()
+                : uploaded.extension() == null ? uploaded.name() : uploaded.name() + "." + uploaded.extension();
+        return new CrmFile(uploaded.id(), name, uploaded.url());
     }
 
     // ── landing pages ────────────────────────────────────────────────────────

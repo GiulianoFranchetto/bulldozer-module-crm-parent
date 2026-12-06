@@ -11,6 +11,7 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -84,6 +85,15 @@ public class HubSpotClient {
         return this.exchange(HttpMethod.POST, segments, Map.of(), body, type, true);
     }
 
+    /** A multipart {@code POST} (a file upload): never replayed, HubSpot may have stored the file already. */
+    public <T> T upload(@NonNull List<String> segments,
+                        @NonNull MultiValueMap<String, Object> parts,
+                        @NonNull TypeReference<T> type) {
+        var headers = this.headers();
+        headers.setContentType(MediaType.MULTIPART_FORM_DATA);
+        return this.run(HttpMethod.POST, uri(segments, Map.of()), new HttpEntity<>(parts, headers), type, false);
+    }
+
     /** For the calls whose answer carries nothing the bridge reads (associations, by {@code PUT} / {@code DELETE}). */
     public void call(@NonNull HttpMethod method, @NonNull List<String> segments) {
         this.exchange(method, segments, Map.of(), null, null, method != HttpMethod.POST);
@@ -95,17 +105,27 @@ public class HubSpotClient {
                                      @Nullable Object body,
                                      @Nullable TypeReference<T> type,
                                      boolean idempotent) {
-        var uri = uri(segments, query);
-        var headers = new HttpHeaders();
-        headers.setBearerAuth(this.accessToken);
-        headers.setAccept(List.of(MediaType.APPLICATION_JSON));
+        var headers = this.headers();
         String payload = null;
         if (body != null) {
             headers.setContentType(MediaType.APPLICATION_JSON);
             payload = this.jsonMapper.writeValueAsString(body);
         }
-        var entity = new HttpEntity<>(payload, headers);
+        return this.run(method, uri(segments, query), new HttpEntity<>(payload, headers), type, idempotent);
+    }
 
+    private HttpHeaders headers() {
+        var headers = new HttpHeaders();
+        headers.setBearerAuth(this.accessToken);
+        headers.setAccept(List.of(MediaType.APPLICATION_JSON));
+        return headers;
+    }
+
+    private <T> @Nullable T run(@NonNull HttpMethod method,
+                                @NonNull URI uri,
+                                @NonNull HttpEntity<?> entity,
+                                @Nullable TypeReference<T> type,
+                                boolean idempotent) {
         try {
             // The description names the method and path only: never the query string, never the token.
             var raw = this.executor.execute(this.account, method + " " + uri.getPath(), idempotent,

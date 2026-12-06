@@ -1,5 +1,7 @@
 package com.bulldozer_collective.modules.crm.gateway.salesforce;
 
+import com.bulldozer_collective.modules.crm.api.CrmFile;
+import com.bulldozer_collective.modules.crm.files.services.UploadCrmFileBuilder;
 import com.bulldozer_collective.modules.crm.activities.services.CreateCrmActivityBuilder;
 import com.bulldozer_collective.modules.crm.api.CrmActivity;
 import com.bulldozer_collective.modules.crm.api.CrmActivityType;
@@ -324,6 +326,11 @@ public class SalesforceCrmGateway implements CrmGateway {
                                   @NonNull String id,
                                   @NonNull SaveCrmLandingPageBuilder page) {
         throw notSupported(LANDING_PAGES);
+    }
+
+    @Override
+    public @NonNull CrmFile uploadFile(@NonNull CrmSession session, @NonNull UploadCrmFileBuilder file) {
+        throw notSupported();
     }
 
     @Override

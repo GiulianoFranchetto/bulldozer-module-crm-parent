@@ -14,7 +14,7 @@ Access rules of every **authenticated, non-internal** endpoint. The module expos
 | ✓ | Allowed |
 | *(empty)* | Denied |
 
-Every rule below comes from `security/DefaultAccessChecker.java` and the 46 per-endpoint checkers, each of
+Every rule below comes from `security/DefaultAccessChecker.java` and the 47 per-endpoint checkers, each of
 which extends it and adds nothing.
 
 **`BULLDOZER_OPS` is accepted since Bug 67** (2026-08-12). Before that, this module and `tracking` were the
@@ -67,6 +67,7 @@ project. `tracking` was aligned first; this module closes the gap.
 | `PATCH /crm/{connectionId}/landing-pages/{id}` | ✓ | ✓ | ✓ | ✓ | Writes to the CRM |
 | `POST /crm/{connectionId}/landing-pages/{id}/publish` | ✓ | ✓ | ✓ | ✓ | Writes to the CRM; publishes the page |
 | `DELETE /crm/{connectionId}/landing-pages/{id}` | ✓ | ✓ | ✓ | ✓ | Deletes the page in the CRM |
+| `POST /crm/{connectionId}/files` | ✓ | ✓ | ✓ | ✓ | Writes to the CRM; reads the caller's own fridge file |
 | `GET /crm/{connectionId}/forms` | ✓ | ✓ | ✓ | ✓ | Calls the CRM |
 | `GET /crm/{connectionId}/forms/{id}` | ✓ | ✓ | ✓ | ✓ | Calls the CRM |
 | `POST /crm/{connectionId}/forms` | ✓ | ✓ | ✓ | ✓ | Writes to the CRM |
