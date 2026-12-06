@@ -69,7 +69,8 @@ public class SalesforceCrmGateway implements CrmGateway {
 
     @Override
     public @NonNull CrmContact getContact(@NonNull CrmSession session,
-                                          @NonNull String id) {
+                                          @NonNull String id,
+                                          @NonNull List<String> properties) {
         throw notSupported();
     }
 
@@ -94,7 +95,8 @@ public class SalesforceCrmGateway implements CrmGateway {
 
     @Override
     public @NonNull CrmCompany getCompany(@NonNull CrmSession session,
-                                          @NonNull String id) {
+                                          @NonNull String id,
+                                          @NonNull List<String> properties) {
         throw notSupported();
     }
 

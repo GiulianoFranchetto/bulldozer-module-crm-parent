@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NonNull;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -30,8 +31,9 @@ public class CrmContactSearcher {
     public @NonNull CrmContact get(@NonNull UUID customerId,
                                @NonNull UUID projectId,
                                @NonNull UUID connectionId,
-                               @NonNull String id) throws NoTokenException {
+                               @NonNull String id,
+                               @NonNull List<String> properties) throws NoTokenException {
         var session = this.sessionOpener.open(customerId, projectId, connectionId);
-        return this.gatewayResolver.resolve(session).getContact(session, id);
+        return this.gatewayResolver.resolve(session).getContact(session, id, properties);
     }
 }

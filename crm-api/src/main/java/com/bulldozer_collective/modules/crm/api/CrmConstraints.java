@@ -29,6 +29,19 @@ public final class CrmConstraints {
     /** Content operations in one landing page update. */
     public static final int MAX_CONTENT_OPERATIONS = 100;
 
+    /** Properties read on top of a record's own fields, in one call. */
+    public static final int MAX_READ_PROPERTIES = 20;
+
+    /**
+     * Property filters on one listing. HubSpot takes six filters per group, and an association takes one more.
+     */
+    public static final int MAX_PROPERTY_FILTERS = 4;
+
+    /** A CRM property's internal name, as {@code bdzListCrmProperties} gives it ({@code lifecyclestage}). */
+    public static final String PROPERTY_NAME = "[A-Za-z0-9_]{1,100}";
+
+    public static final String PROPERTY_NAME_MESSAGE = "must be a property's internal name: letters, digits, _";
+
     /** An ISO 4217 currency code, as the CRM stores it: three uppercase letters. */
     public static final String CURRENCY = "[A-Z]{3}";
 

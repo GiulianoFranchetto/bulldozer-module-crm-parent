@@ -53,7 +53,8 @@ public interface CrmGateway {
 
     @NonNull CrmPage<CrmContact> listContacts(@NonNull CrmSession session, @NonNull ListCrmObjectsBuilder query);
 
-    @NonNull CrmContact getContact(@NonNull CrmSession session, @NonNull String id);
+    /** @param properties CRM properties to read on top of the contact's own fields, by internal name. */
+    @NonNull CrmContact getContact(@NonNull CrmSession session, @NonNull String id, @NonNull List<String> properties);
 
     @NonNull String createContact(@NonNull CrmSession session, @NonNull SaveCrmContactBuilder contact);
 
@@ -63,7 +64,8 @@ public interface CrmGateway {
 
     @NonNull CrmPage<CrmCompany> listCompanies(@NonNull CrmSession session, @NonNull ListCrmObjectsBuilder query);
 
-    @NonNull CrmCompany getCompany(@NonNull CrmSession session, @NonNull String id);
+    /** @param properties CRM properties to read on top of the company's own fields, by internal name. */
+    @NonNull CrmCompany getCompany(@NonNull CrmSession session, @NonNull String id, @NonNull List<String> properties);
 
     @NonNull String createCompany(@NonNull CrmSession session, @NonNull SaveCrmCompanyBuilder company);
 

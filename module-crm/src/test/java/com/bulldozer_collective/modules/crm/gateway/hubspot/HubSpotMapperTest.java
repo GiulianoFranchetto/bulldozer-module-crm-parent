@@ -47,6 +47,32 @@ class HubSpotMapperTest {
     }
 
     @Test
+    @DisplayName("a company carries exactly the properties the caller named, in its order, null when left empty")
+    void companyRequestedProperties() {
+        var properties = new HashMap<String, String>();
+        properties.put("name", "Acme");
+        properties.put("lifecyclestage", "customer");
+        properties.put("hs_lead_status", null);
+
+        var company = HubSpotMapper.company(new HubSpotObject("9", properties, null, null),
+                List.of("hs_lead_status", "lifecyclestage", "bdz_segment"));
+
+        assertThat(company.name()).isEqualTo("Acme");
+        assertThat(company.properties().keySet())
+                .containsExactly("hs_lead_status", "lifecyclestage", "bdz_segment");
+        assertThat(company.properties()).containsEntry("lifecyclestage", "customer")
+                .containsEntry("hs_lead_status", null).containsEntry("bdz_segment", null);
+    }
+
+    @Test
+    @DisplayName("a record read without named properties carries an empty map")
+    void noRequestedProperties() {
+        var contact = HubSpotMapper.contact(new HubSpotObject("51", Map.of("lifecyclestage", "lead"), null, null));
+
+        assertThat(contact.properties()).isEmpty();
+    }
+
+    @Test
     @DisplayName("a contact carries its last website visit and last marketing e-mail open and click, null when absent")
     void contactEngagement() {
         var properties = new HashMap<String, String>();

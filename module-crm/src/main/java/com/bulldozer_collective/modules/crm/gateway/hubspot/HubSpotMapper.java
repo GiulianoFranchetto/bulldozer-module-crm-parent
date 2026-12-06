@@ -63,6 +63,11 @@ final class HubSpotMapper {
     // ── read ─────────────────────────────────────────────────────────────────
 
     static @NonNull CrmContact contact(@NonNull HubSpotObject object) {
+        return contact(object, List.of());
+    }
+
+    /** @param requested the caller's properties, returned in {@code properties}. */
+    static @NonNull CrmContact contact(@NonNull HubSpotObject object, @NonNull List<String> requested) {
         var properties = properties(object);
         return CrmContact.builder()
                 .id(Objects.requireNonNull(object.id()))
@@ -76,10 +81,16 @@ final class HubSpotMapper {
                 .lastEmailClickAt(instant(properties.get(CONTACT_LAST_EMAIL_CLICK)))
                 .createdAt(object.createdAt())
                 .updatedAt(object.updatedAt())
+                .properties(requested(properties, requested))
                 .build();
     }
 
     static @NonNull CrmCompany company(@NonNull HubSpotObject object) {
+        return company(object, List.of());
+    }
+
+    /** @param requested the caller's properties, returned in {@code properties}. */
+    static @NonNull CrmCompany company(@NonNull HubSpotObject object, @NonNull List<String> requested) {
         var properties = properties(object);
         return CrmCompany.builder()
                 .id(Objects.requireNonNull(object.id()))
@@ -91,6 +102,7 @@ final class HubSpotMapper {
                 .country(properties.get("country"))
                 .createdAt(object.createdAt())
                 .updatedAt(object.updatedAt())
+                .properties(requested(properties, requested))
                 .build();
     }
 
@@ -298,6 +310,14 @@ final class HubSpotMapper {
     private static Map<String, String> properties(@NonNull HubSpotObject object) {
         // HashMap rather than Map.copyOf: HubSpot sends null property values, which Map.copyOf rejects.
         return object.properties() == null ? Map.of() : new HashMap<>(object.properties());
+    }
+
+    /** Every requested property, in the caller's order, {@code null} when the record leaves it empty. */
+    private static Map<String, @Nullable String> requested(@NonNull Map<String, String> properties,
+                                                           @NonNull List<String> requested) {
+        var values = new LinkedHashMap<String, @Nullable String>();
+        requested.forEach(name -> values.put(name, properties.get(name)));
+        return values;
     }
 
     private static void put(@NonNull Map<String, String> properties, @NonNull String name, @Nullable String value) {

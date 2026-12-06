@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NonNull;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.UUID;
 
 import static com.bulldozer_collective.modules.crm.configurations.CrmLogContext.op;
@@ -34,6 +35,6 @@ public class CrmCompanyUpdater {
         var gateway = this.gatewayResolver.resolve(session);
         gateway.updateCompany(session, id, company);
         this.logger.info(op("CRM-004", customerId, projectId) + "Updated company %s on connection %s", id, connectionId);
-        return gateway.getCompany(session, id);
+        return gateway.getCompany(session, id, List.of());
     }
 }

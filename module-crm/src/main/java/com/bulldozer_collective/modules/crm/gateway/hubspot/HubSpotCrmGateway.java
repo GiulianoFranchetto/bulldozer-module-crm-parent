@@ -30,6 +30,7 @@ import com.bulldozer_collective.modules.crm.gateway.CrmContainedRecord;
 import com.bulldozer_collective.modules.crm.gateway.CrmGateway;
 import com.bulldozer_collective.modules.crm.gateway.CrmLink;
 import com.bulldozer_collective.modules.crm.gateway.CrmNote;
+import com.bulldozer_collective.modules.crm.gateway.CrmPropertyFilter;
 import com.bulldozer_collective.modules.crm.gateway.CrmSession;
 import com.bulldozer_collective.modules.crm.gateway.CrmStageOption;
 import com.bulldozer_collective.modules.crm.gateway.CrmStageWrite;
@@ -139,14 +140,17 @@ public class HubSpotCrmGateway implements CrmGateway {
     @Override
     public @NonNull CrmPage<CrmContact> listContacts(@NonNull CrmSession session,
                                                      @NonNull ListCrmObjectsBuilder query) {
-        return this.list(session, CrmObjectType.CRM_OBJECT_TYPE_CONTACT, query, null, HubSpotMapper.CONTACT_PROPERTIES,
-                HubSpotMapper::contact);
+        return this.list(session, CrmObjectType.CRM_OBJECT_TYPE_CONTACT, query, null,
+                union(HubSpotMapper.CONTACT_PROPERTIES, query.properties()),
+                object -> HubSpotMapper.contact(object, query.properties()));
     }
 
     @Override
-    public @NonNull CrmContact getContact(@NonNull CrmSession session, @NonNull String id) {
-        return HubSpotMapper.contact(
-                this.get(session, CrmObjectType.CRM_OBJECT_TYPE_CONTACT, id, HubSpotMapper.CONTACT_PROPERTIES));
+    public @NonNull CrmContact getContact(@NonNull CrmSession session,
+                                          @NonNull String id,
+                                          @NonNull List<String> properties) {
+        return HubSpotMapper.contact(this.get(session, CrmObjectType.CRM_OBJECT_TYPE_CONTACT, id,
+                union(HubSpotMapper.CONTACT_PROPERTIES, properties)), properties);
     }
 
     @Override
@@ -166,14 +170,17 @@ public class HubSpotCrmGateway implements CrmGateway {
     @Override
     public @NonNull CrmPage<CrmCompany> listCompanies(@NonNull CrmSession session,
                                                       @NonNull ListCrmObjectsBuilder query) {
-        return this.list(session, CrmObjectType.CRM_OBJECT_TYPE_COMPANY, query, null, HubSpotMapper.COMPANY_PROPERTIES,
-                HubSpotMapper::company);
+        return this.list(session, CrmObjectType.CRM_OBJECT_TYPE_COMPANY, query, null,
+                union(HubSpotMapper.COMPANY_PROPERTIES, query.properties()),
+                object -> HubSpotMapper.company(object, query.properties()));
     }
 
     @Override
-    public @NonNull CrmCompany getCompany(@NonNull CrmSession session, @NonNull String id) {
-        return HubSpotMapper.company(
-                this.get(session, CrmObjectType.CRM_OBJECT_TYPE_COMPANY, id, HubSpotMapper.COMPANY_PROPERTIES));
+    public @NonNull CrmCompany getCompany(@NonNull CrmSession session,
+                                          @NonNull String id,
+                                          @NonNull List<String> properties) {
+        return HubSpotMapper.company(this.get(session, CrmObjectType.CRM_OBJECT_TYPE_COMPANY, id,
+                union(HubSpotMapper.COMPANY_PROPERTIES, properties)), properties);
     }
 
     @Override
@@ -884,10 +891,13 @@ public class HubSpotCrmGateway implements CrmGateway {
         }
 
         // One filter group: every filter in it must match.
-        var filters = new ArrayList<Map<String, String>>();
+        var filters = new ArrayList<Map<String, Object>>();
         if (equals != null) {
             equals.forEach((property, value) ->
                     filters.add(Map.of("propertyName", property, "operator", "EQ", "value", value)));
+        }
+        for (var filter : query.filters()) {
+            filters.add(filter(filter));
         }
         if (query.associatedTo() != null) {
             filters.add(Map.of(
@@ -905,6 +915,26 @@ public class HubSpotCrmGateway implements CrmGateway {
         var segments = new ArrayList<>(List.of("crm", "objects", API_VERSION, HubSpotObjectTypes.plural(type)));
         segments.addAll(List.of(rest));
         return segments;
+    }
+
+    /** A HubSpot search filter: {@code value} for one value, {@code values} for a list, nothing for a presence test. */
+    private static Map<String, Object> filter(@NonNull CrmPropertyFilter filter) {
+        var operator = filter.operator();
+        return switch (operator) {
+            case EQ, NEQ -> Map.of("propertyName", filter.property(), "operator", operator.name(),
+                    "value", filter.values().get(0));
+            case IN, NOT_IN -> Map.of("propertyName", filter.property(), "operator", operator.name(),
+                    "values", filter.values());
+            case HAS_PROPERTY, NOT_HAS_PROPERTY -> Map.of("propertyName", filter.property(),
+                    "operator", operator.name());
+        };
+    }
+
+    /** The record type's own properties, then the caller's, each once. */
+    private static List<String> union(@NonNull List<String> own, @NonNull List<String> requested) {
+        var all = new LinkedHashSet<>(own);
+        all.addAll(requested);
+        return List.copyOf(all);
     }
 
     private static List<String> with(@NonNull List<String> properties, @NonNull String stageProperty) {

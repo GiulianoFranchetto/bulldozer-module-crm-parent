@@ -1,11 +1,16 @@
 package com.bulldozer_collective.modules.crm.gateway.hubspot;
 
 import com.bulldozer_collective.modules.crm.api.CrmContainerType;
+import com.bulldozer_collective.modules.crm.api.CrmObjectRef;
+import com.bulldozer_collective.modules.crm.api.CrmObjectType;
 import com.bulldozer_collective.modules.crm.files.services.UploadCrmFileBuilder;
+import com.bulldozer_collective.modules.crm.gateway.CrmPropertyFilter;
 import com.bulldozer_collective.modules.crm.gateway.CrmSession;
 import com.bulldozer_collective.modules.crm.gateway.CrmStageOption;
+import com.bulldozer_collective.modules.crm.gateway.ListCrmObjectsBuilder;
 import com.bulldozer_collective.modules.crm.gateway.hubspot.dto.HubSpotFile;
 import com.bulldozer_collective.modules.crm.gateway.hubspot.dto.HubSpotModificationMetadata;
+import com.bulldozer_collective.modules.crm.gateway.hubspot.dto.HubSpotObject;
 import com.bulldozer_collective.modules.crm.gateway.hubspot.dto.HubSpotProperty;
 import com.bulldozer_collective.modules.crm.gateway.hubspot.dto.HubSpotPropertyOption;
 import com.bulldozer_collective.modules.crm.gateway.hubspot.dto.HubSpotResults;
@@ -17,6 +22,7 @@ import org.springframework.http.HttpEntity;
 import org.springframework.util.MultiValueMap;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -41,6 +47,52 @@ class HubSpotCrmGatewayTest {
         var clientFactory = mock(HubSpotClientFactory.class);
         when(clientFactory.create(SESSION)).thenReturn(this.client);
         this.gateway = new HubSpotCrmGateway(clientFactory);
+    }
+
+    @Test
+    @DisplayName("property filters join the association in one search group, under HubSpot's value shapes")
+    @SuppressWarnings("unchecked")
+    void searchesWithPropertyFilters() {
+        when(this.client.search(any(), any(), any())).thenReturn(new HubSpotResults<>(List.of(
+                new HubSpotObject("9", Map.of("name", "Acme", "lifecyclestage", "lead"), null, null)), null));
+
+        var page = this.gateway.listCompanies(SESSION, ListCrmObjectsBuilder.builder().limit(20)
+                .associatedTo(new CrmObjectRef(CrmObjectType.CRM_OBJECT_TYPE_CONTACT, "51"))
+                .properties(List.of("lifecyclestage"))
+                .filters(List.of(CrmPropertyFilter.parse("lifecyclestage:NOT_IN:customer,evangelist"),
+                        CrmPropertyFilter.parse("country:EQ:France"),
+                        CrmPropertyFilter.parse("hs_lead_status:HAS_PROPERTY")))
+                .build());
+
+        var body = ArgumentCaptor.forClass(Object.class);
+        verify(this.client).search(eq(List.of("crm", "objects", "2026-09", "companies", "search")), body.capture(),
+                any());
+        var sent = (Map<String, Object>) body.getValue();
+        assertThat((List<String>) sent.get("properties")).contains("name", "lifecyclestage");
+        var groups = (List<Map<String, List<Map<String, Object>>>>) sent.get("filterGroups");
+        assertThat(groups).hasSize(1);
+        assertThat(groups.get(0).get("filters")).containsExactlyInAnyOrder(
+                Map.of("propertyName", "lifecyclestage", "operator", "NOT_IN",
+                        "values", List.of("customer", "evangelist")),
+                Map.of("propertyName", "country", "operator", "EQ", "value", "France"),
+                Map.of("propertyName", "hs_lead_status", "operator", "HAS_PROPERTY"),
+                Map.of("propertyName", "associations.contact", "operator", "EQ", "value", "51"));
+        assertThat(page.items().get(0).properties()).containsEntry("lifecyclestage", "lead");
+    }
+
+    @Test
+    @DisplayName("an unfiltered listing stays a GET, reading the named properties on top of the record's own")
+    @SuppressWarnings("unchecked")
+    void listsWithNamedProperties() {
+        when(this.client.get(any(), any(), any())).thenReturn(new HubSpotResults<>(List.of(), null));
+
+        this.gateway.listContacts(SESSION, ListCrmObjectsBuilder.builder().limit(20)
+                .properties(List.of("lifecyclestage", "email")).build());
+
+        var query = ArgumentCaptor.forClass(Map.class);
+        verify(this.client).get(eq(List.of("crm", "objects", "2026-09", "contacts")), query.capture(), any());
+        var properties = List.of(((String) query.getValue().get("properties")).split(","));
+        assertThat(properties).contains("firstname", "lifecyclestage").containsOnlyOnce("email");
     }
 
     @Test
