@@ -1,6 +1,7 @@
 package com.bulldozer_collective.modules.crm.gateway.hubspot;
 
 import com.bulldozer_collective.modules.crm.api.CrmLandingPageState;
+import com.bulldozer_collective.modules.crm.configurations.WebClientConfiguration;
 import com.bulldozer_collective.modules.crm.gateway.hubspot.dto.HubSpotPage;
 import com.bulldozer_collective.modules.crm.landingpages.services.SaveCrmLandingPageBuilder;
 import org.junit.jupiter.api.DisplayName;
@@ -69,6 +70,23 @@ class HubSpotLandingPageMapperTest {
         assertThatThrownBy(() -> HubSpotLandingPageMapper.page(page, false))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("'state'");
+    }
+
+    @Test
+    @DisplayName("HubSpot's real answer (createdAt, updatedAt, published) reads as a live page with its dates")
+    void realAnswer() {
+        var json = """
+                {"id": "200238643414", "name": "Inscription_NL", "slug": "", "currentState": "PUBLISHED",
+                 "state": "PUBLISHED_OR_SCHEDULED", "published": true, "publishDate": "2025-01-08T13:27:22Z",
+                 "createdAt": "2025-01-08T13:19:59.631Z", "updatedAt": "2025-01-08T14:05:40.341Z"}
+                """;
+        var page = HubSpotLandingPageMapper.page(
+                new WebClientConfiguration().jsonMapper().readValue(json, HubSpotPage.class), false);
+
+        assertThat(page.state()).isEqualTo(CrmLandingPageState.CRM_LANDING_PAGE_STATE_PUBLISHED);
+        assertThat(page.publishedAt()).isEqualTo(Instant.parse("2025-01-08T13:27:22Z"));
+        assertThat(page.createdAt()).isEqualTo(Instant.parse("2025-01-08T13:19:59.631Z"));
+        assertThat(page.updatedAt()).isEqualTo(Instant.parse("2025-01-08T14:05:40.341Z"));
     }
 
     private static HubSpotPage page(String currentState, boolean live, String publishDate) {
