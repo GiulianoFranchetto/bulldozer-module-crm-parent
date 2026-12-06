@@ -5,6 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 # Project definition
 This project is a part of the Bulldozer SaaS eco-system.
 It must respect all Bulldozer coding style, defined in the global BULLDOZER_BACKEND.md
+`WHOAMI.md` states the module's business goal.
 
 # Commands
 Snapshot dependencies (core-lib, security, logging) come from the local repository: build offline with `-o`.
@@ -37,6 +38,7 @@ The module is a **bridge**: every request is relayed to the customer's CRM, and 
 — only configuration (`crm_connections`, `crm_containers`, `crm_container_stages`). Deals and leads are only
 reached through a **container** (an imported CRM pipeline, `containerId` required). Each CRM sits behind
 `gateway/CrmGateway`; `HubSpotCrmGateway` targets HubSpot's date-versioned API (`2026-09`), never `/crm/v3`.
+`SalesforceCrmGateway` is a stub: the modulith has no Salesforce OAuth flow, so every call answers 501.
 No CRM call may run inside a `@Transactional` method.
 
 - **Tokens.** The OAuth token lives in the modulith, fetched per request (`CrmSessionOpener` →
