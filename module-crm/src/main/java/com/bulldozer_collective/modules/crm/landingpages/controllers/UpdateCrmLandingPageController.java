@@ -47,6 +47,11 @@ public class UpdateCrmLandingPageController {
                         .metaDescription(request.metaDescription())
                         .language(request.language())
                         .content(request.content())
+                        .contentOperations(request.contentOperations() == null ? null
+                                : request.contentOperations().stream()
+                                .map(operation -> new SaveCrmLandingPageBuilder.ContentOperation(
+                                        operation.op(), operation.path(), operation.value()))
+                                .toList())
                         .build());
         return new UpdateCrmLandingPageResponse(page);
     }

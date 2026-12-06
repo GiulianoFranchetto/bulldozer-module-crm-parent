@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Map;
 import java.util.UUID;
 
 import static com.bulldozer_collective.modules.crm.configurations.CrmLogContext.op;
@@ -32,7 +33,10 @@ public class CrmLandingPageUpdater {
     private final CrmGatewayResolver gatewayResolver;
     private final BulldozerLogger logger;
 
-    /** Writes the non-null fields to the CRM, then reads the page back. */
+    /**
+     * Writes the non-null fields to the CRM, then reads the page back. Content operations are applied to the page's
+     * current content, read first, and the whole result is written: two concurrent updates, the last one wins.
+     */
     public @NonNull CrmLandingPage update(@NonNull UUID customerId,
                                           @NonNull UUID projectId,
                                           @NonNull UUID connectionId,
@@ -44,9 +48,20 @@ public class CrmLandingPageUpdater {
         if (page.templatePath() != null) {
             throw new IllegalArgumentException("templatePath: a landing page keeps the template it was created on");
         }
+        if (page.content() != null && page.contentOperations() != null) {
+            throw new IllegalArgumentException("content and contentOperations: give one or the other");
+        }
         var session = this.sessionOpener.open(customerId, projectId, connectionId);
         var gateway = this.gatewayResolver.resolve(session);
-        gateway.updateLandingPage(session, id, page);
+        var write = page;
+        if (page.contentOperations() != null) {
+            var current = gateway.getLandingPage(session, id).content();
+            write = page.toBuilder()
+                    .content(CrmContentPatcher.apply(current == null ? Map.of() : current, page.contentOperations()))
+                    .contentOperations(null)
+                    .build();
+        }
+        gateway.updateLandingPage(session, id, write);
         this.logger.info(op("CRM-008", customerId, projectId) + "Updated landing page %s on connection %s",
                 id, connectionId);
         return gateway.getLandingPage(session, id);

@@ -26,6 +26,9 @@ public final class CrmConstraints {
     /** Upper bound on a form's fields. */
     public static final int MAX_FORM_FIELDS = 50;
 
+    /** Content operations in one landing page update. */
+    public static final int MAX_CONTENT_OPERATIONS = 100;
+
     /** An ISO 4217 currency code, as the CRM stores it: three uppercase letters. */
     public static final String CURRENCY = "[A-Z]{3}";
 
