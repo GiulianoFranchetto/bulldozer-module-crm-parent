@@ -32,5 +32,6 @@ public record ListCrmContactsParam(@Nullable @Size(max = 3000) String q,
 
     public ListCrmContactsParam {
         limit = limit == null ? CrmConstraints.DEFAULT_LIMIT : limit;
+        properties = properties == null ? List.of() : properties;
     }
 }
