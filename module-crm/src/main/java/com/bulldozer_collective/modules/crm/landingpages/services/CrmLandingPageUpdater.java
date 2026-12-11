@@ -5,6 +5,8 @@ import com.bulldozer_collective.modules.crm.gateway.CrmGatewayResolver;
 import com.bulldozer_collective.modules.crm.gateway.CrmSessionOpener;
 import com.bulldozer_collective.modules.crm.gateway.NoTokenException;
 import com.bulldozer_collective.logging.BulldozerLogger;
+import com.bulldozer_collective.modules.crm.sensitive.services.CrmSensitiveOperationDescriber;
+import com.bulldozer_collective.sensitive_operation.SensitiveOperation;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -37,6 +39,9 @@ public class CrmLandingPageUpdater {
      * Writes the non-null fields to the CRM, then reads the page back. Content operations are applied to the page's
      * current content, read first, and the whole result is written: two concurrent updates, the last one wins.
      */
+    @SensitiveOperation(type = CrmSensitiveOperationDescriber.UPDATE_LANDING_PAGE,
+            target = "'crm-landing-page:' + #connectionId + ':' + #id",
+            when = "@crmSensitiveOperations.landingPageLive(#customerId, #projectId, #connectionId, #id)")
     public @NonNull CrmLandingPage update(@NonNull UUID customerId,
                                           @NonNull UUID projectId,
                                           @NonNull UUID connectionId,
@@ -71,6 +76,8 @@ public class CrmLandingPageUpdater {
      * Schedules the page at {@code publishAt}, or {@link #PUBLISH_NOW_LEAD} from now when {@code null}, then reads it
      * back: right after a publication "now", the page is still {@code SCHEDULED}.
      */
+    @SensitiveOperation(type = CrmSensitiveOperationDescriber.PUBLISH_LANDING_PAGE,
+            target = "'crm-landing-page:' + #connectionId + ':' + #id")
     public @NonNull CrmLandingPage publish(@NonNull UUID customerId,
                                            @NonNull UUID projectId,
                                            @NonNull UUID connectionId,

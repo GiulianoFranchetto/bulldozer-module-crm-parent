@@ -34,6 +34,16 @@ bulldozer:
       max-retries: 2
       initial-backoff: 500ms
       max-backoff: 5s
+  sensitive-operation:
+    # false: no signature asked nor checked, no @HumanOnly (prod, while signatures stay on dev).
+    enabled: ${BDZ_SENSITIVE_OPERATION_ENABLED:true}
+    vertical: crm
+    # Client-credentials service token to /service/signatures/** (written exception to "no credential between
+    # services", review v1.0 BYP-06/SEC-02). Keycloak client bulldozer-crm, realm role
+    # bulldozer-signature-requester. Without a secret, every sensitive operation fails closed.
+    token-url: "${BDZ_SENSITIVE_OPERATION_TOKEN_URL:https://auth.bulldozer-collective.fr/realms/bdz-saas-dev/protocol/openid-connect/token}"
+    client-id: "${BDZ_CRM_SENSITIVE_OPERATION_CLIENT_ID:bulldozer-crm}"
+    client-secret: "${BDZ_CRM_SENSITIVE_OPERATION_CLIENT_SECRET:}"
   # Restricts what a token minted by a hosted site's OAuth client may do (hosting-guard-starter).
   # Uses its own least-privilege Keycloak service account (realm-management:view-clients only).
   # Flip BDZ_HOSTING_GUARD_ENABLED on once that service account exists and its secret is deployed;

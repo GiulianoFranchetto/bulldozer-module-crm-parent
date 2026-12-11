@@ -83,6 +83,12 @@
             <artifactId>companies-api</artifactId>
             <version>${companies-api.version}</version>
         </dependency>
+        <!-- Passkey signature of the writes that commit the customer (@SensitiveOperation, sensitive/services). -->
+        <dependency>
+            <groupId>bulldozer-collective</groupId>
+            <artifactId>sensitive-operation-starter</artifactId>
+            <version>1.0.0-SNAPSHOT</version>
+        </dependency>
         <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
