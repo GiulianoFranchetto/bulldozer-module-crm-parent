@@ -24,6 +24,11 @@ spring:
         write-durations-as-timestamps: true
 
 bulldozer:
+  # Validates X-Bdz-Mission-* before the controller (mission-scope-starter). Locally the modulith runs on
+  # localhost:24510; the dev and prod profiles point at projects.internal, which is the starter's default.
+  mission-scope:
+    missions-url: "${BDZ_MISSIONS_URL:http://localhost:24510}"
+    default-domain: "crm"
   crm:
     hubspot:
       # An OAuth app gets roughly 110 requests / 10 s per installed account. 100ms between two calls of the same

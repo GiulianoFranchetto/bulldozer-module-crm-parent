@@ -3,3 +3,6 @@ spring:
     url: "jdbc:postgresql://bulldozer-database-dev-2.cz4ssickq6pl.eu-west-3.rds.amazonaws.com:5432/bdz_saas_module_crm"
     username: "postgres"
     password: "${DB_PASSWORD}"
+bulldozer:
+  mission-scope:
+    missions-url: "${BDZ_MISSIONS_URL:http://projects.internal.bulldozer-collective.fr}"

@@ -7,3 +7,6 @@ spring:
 logging:
   level:
     com.bulldozer_collective: debug
+bulldozer:
+  mission-scope:
+    missions-url: "${BDZ_MISSIONS_URL:http://projects.internal.bulldozer-collective.fr}"

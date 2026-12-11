@@ -55,6 +55,11 @@
         </dependency>
         <dependency>
             <groupId>bulldozer-collective</groupId>
+            <artifactId>mission-scope-starter</artifactId>
+            <version>${mission-scope-starter.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>bulldozer-collective</groupId>
             <artifactId>bulldozer-security</artifactId>
             <version>${bulldozer-security.version}</version>
         </dependency>

@@ -32,6 +32,7 @@
         <fridge-api.version>1.1.0-SNAPSHOT</fridge-api.version>
         <companies-api.version>1.1.0-SNAPSHOT</companies-api.version>
         <outbound-api.version>1.0-SNAPSHOT</outbound-api.version>
+        <mission-scope-starter.version>1.0.0-SNAPSHOT</mission-scope-starter.version>
     </properties>
 
     <dependencies>
